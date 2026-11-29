@@ -9,6 +9,10 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use App\Models\WaterRate;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class WaterRateForm
 {
@@ -45,6 +49,28 @@ class WaterRateForm
                 DatePicker::make('effective_from')
                     ->label('Áp dụng từ ngày')
                     ->required()
+                    ->rules([
+                        fn(Get $get, ?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record) {
+                            $location = $get('location_id');
+                            $method = $get('billing_method');
+                            $method = $method instanceof WaterBillingMethod ? $method->value : $method;
+
+                            if (! $value || ! $location || ! $method) {
+                                return;
+                            }
+
+                            $to = $get('effective_to');
+
+                            if (WaterRate::hasPeriodOverlap(
+                                ['location_id' => $location, 'billing_method' => $method],
+                                Carbon::parse($value)->toDateString(),
+                                $to ? Carbon::parse($to)->toDateString() : null,
+                                $record?->id,
+                            )) {
+                                $fail('Khoảng thời gian này trùng với một mức giá nước cùng cách tính của khu trọ. Hãy đặt ngày kết thúc cho mức giá cũ trước.');
+                            }
+                        },
+                    ])
                     ->native(false)
                     ->displayFormat('d/m/Y')
                     ->default(now()),

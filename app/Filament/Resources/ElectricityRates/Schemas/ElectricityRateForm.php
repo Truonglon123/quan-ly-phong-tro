@@ -7,6 +7,11 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
+use App\Models\ElectricityRate;
+use Closure;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class ElectricityRateForm
 {
@@ -31,6 +36,26 @@ class ElectricityRateForm
                 DatePicker::make('effective_from')
                     ->label('Áp dụng từ ngày')
                     ->required()
+                    ->rules([
+                        fn(Get $get, ?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record) {
+                            $location = $get('location_id');
+
+                            if (! $value || ! $location) {
+                                return;
+                            }
+
+                            $to = $get('effective_to');
+
+                            if (ElectricityRate::hasPeriodOverlap(
+                                ['location_id' => $location],
+                                Carbon::parse($value)->toDateString(),
+                                $to ? Carbon::parse($to)->toDateString() : null,
+                                $record?->id,
+                            )) {
+                                $fail('Khoảng thời gian này trùng với một mức giá điện khác của khu trọ. Hãy đặt ngày kết thúc cho mức giá cũ trước.');
+                            }
+                        },
+                    ])
                     ->native(false)
                     ->displayFormat('d/m/Y')
                     ->default(now()),

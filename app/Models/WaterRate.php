@@ -6,10 +6,11 @@ use App\Enums\WaterBillingMethod;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasEffectivePeriod;
 
 class WaterRate extends Model
 {
-    use HasFactory;
+    use HasFactory, HasEffectivePeriod;
 
     protected $fillable = [
         'billing_method',
@@ -34,5 +35,15 @@ class WaterRate extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    public function periodScope(): array
+    {
+        return [
+            'location_id' => $this->location_id,
+            'billing_method' => $this->billing_method instanceof \BackedEnum
+                ? $this->billing_method->value
+                : $this->billing_method,
+        ];
     }
 }

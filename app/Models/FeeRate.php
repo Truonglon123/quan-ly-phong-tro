@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Concerns\HasEffectivePeriod;
 
 class FeeRate extends Model
 {
-    use HasFactory;
+    use HasFactory, HasEffectivePeriod;
 
     protected $fillable = [
         'fee_type_id',
@@ -38,5 +39,13 @@ class FeeRate extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    public function periodScope(): array
+    {
+        return [
+            'location_id' => $this->location_id,
+            'fee_type_id' => $this->fee_type_id,
+        ];
     }
 }

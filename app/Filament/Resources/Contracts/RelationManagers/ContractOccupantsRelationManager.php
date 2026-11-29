@@ -19,6 +19,11 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use App\Models\ContractOccupant;
+use Closure;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ContractOccupantsRelationManager extends RelationManager
 {
@@ -34,13 +39,37 @@ class ContractOccupantsRelationManager extends RelationManager
             ->components([
                 Select::make('tenant_id')
                     ->label('Người ở cùng')
-                    ->relationship('tenant', 'full_name')
+                    ->relationship(
+                        name: 'tenant',
+                        titleAttribute: 'full_name',
+                        modifyQueryUsing: fn(Builder $query, RelationManager $livewire) => $query
+                            ->where('tenants.id', '!=', $livewire->getOwnerRecord()->tenant_id),
+                    )
                     ->getOptionLabelFromRecordUsing(
                         fn(Tenant $record) => "{$record->full_name} - {$record->phone} - CCCD ..." . substr($record->identity_number, -4)
                     )
                     ->searchable(['full_name', 'phone', 'identity_number'])
                     ->preload()
-                    ->required(),
+                    ->required()
+                    ->rules([
+                        fn(Get $get, RelationManager $livewire, ?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $livewire, $record) {
+                            if (! $value) {
+                                return;
+                            }
+
+                            $message = ContractOccupant::problem(
+                                $livewire->getOwnerRecord()->id,
+                                (int) $value,
+                                $get('start_date'),
+                                $get('end_date'),
+                                $record?->id,
+                            );
+
+                            if ($message) {
+                                $fail($message);
+                            }
+                        },
+                    ]),
 
                 DatePicker::make('start_date')
                     ->label('Ngày bắt đầu ở')

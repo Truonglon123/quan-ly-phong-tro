@@ -6,6 +6,10 @@ use App\Enums\ContractStatus;
 use App\Enums\WaterBillingMethod;
 use App\Models\Room;
 use App\Models\Tenant;
+use App\Models\Contract;
+use Closure;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Model;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -48,6 +52,27 @@ class ContractForm
                     ->searchable(['name'])
                     ->preload()
                     ->required()
+                    ->rules([
+                        fn(Get $get, ?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $record) {
+                            $status = $get('status');
+                            $status = $status instanceof ContractStatus ? $status->value : $status;
+
+                            if (! in_array($status, ['DRAFT', 'ACTIVE'], true)) {
+                                return;
+                            }
+
+                            $start = $get('start_date');
+                            $end = $get('end_date');
+
+                            if (! $value || ! $start || ! $end) {
+                                return;
+                            }
+
+                            if (Contract::hasOverlap((int) $value, $start, $end, $record?->id)) {
+                                $fail('Phòng này đã có hợp đồng khác (nháp hoặc đang hiệu lực) trùng khoảng thời gian.');
+                            }
+                        },
+                    ])
                     ->live()
                     ->afterStateUpdated(function ($state, Set $set) {
                         $room = Room::find($state);

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Observers\ContractObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Validation\ValidationException;
 
 #[ObservedBy([ContractObserver::class])]
 
@@ -45,6 +46,41 @@ class Contract extends Model
             'water_billing_method' => WaterBillingMethod::class,
             'status' => ContractStatus::class,
         ];
+    }
+
+    public static function hasOverlap(int $roomId, string $start, string $end, ?int $ignoreId = null): bool
+    {
+        return static::query()
+            ->where('room_id', $roomId)
+            ->whereIn('status', ['DRAFT', 'ACTIVE'])
+            ->when($ignoreId, fn($query) => $query->where('id', '!=', $ignoreId))
+            ->whereDate('start_date', '<=', $end)
+            ->whereDate('end_date', '>=', $start)
+            ->exists();
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Contract $contract) {
+            if (! in_array($contract->status, [ContractStatus::Draft, ContractStatus::Active], true)) {
+                return;
+            }
+
+            if (! $contract->room_id || ! $contract->start_date || ! $contract->end_date) {
+                return;
+            }
+
+            if (static::hasOverlap(
+                $contract->room_id,
+                $contract->start_date->toDateString(),
+                $contract->end_date->toDateString(),
+                $contract->id,
+            )) {
+                throw ValidationException::withMessages([
+                    'room_id' => 'Phòng này đã có hợp đồng khác (nháp hoặc đang hiệu lực) trùng khoảng thời gian.',
+                ]);
+            }
+        });
     }
 
     public function room(): BelongsTo

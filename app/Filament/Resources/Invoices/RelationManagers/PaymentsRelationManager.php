@@ -118,18 +118,22 @@ class PaymentsRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()
+                    ->after(fn($livewire) => $livewire->dispatch('refreshInvoice')),
                 // AssociateAction::make(),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->after(fn($livewire) => $livewire->dispatch('refreshInvoice')),
                 // DissociateAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->after(fn($livewire) => $livewire->dispatch('refreshInvoice')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     // DissociateBulkAction::make(),
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->after(fn($livewire) => $livewire->dispatch('refreshInvoice')),
                 ]),
             ]);
     }

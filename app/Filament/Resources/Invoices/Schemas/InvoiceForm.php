@@ -10,7 +10,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 
 class InvoiceForm
@@ -21,13 +20,9 @@ class InvoiceForm
             ->components([
                 TextInput::make('invoice_number')
                     ->label('Số hóa đơn')
-                    ->required()
-                    ->maxLength(50)
-                    ->default(fn() => 'HD-' . now()->format('Ym') . '-' . strtoupper(Str::random(4)))
-                    ->unique(ignoreRecord: true)
-                    ->validationMessages([
-                        'unique' => 'Số hóa đơn này đã tồn tại.',
-                    ]),
+                    ->disabled()
+                    ->dehydrated(false)
+                    ->placeholder('Tự động tạo khi lưu'),
 
                 Select::make('status')
                     ->label('Trạng thái')

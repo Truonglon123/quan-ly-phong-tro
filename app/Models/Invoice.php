@@ -76,6 +76,12 @@ class Invoice extends Model
                 $invoice->syncPaymentStatus();
             }
         });
+
+        static::creating(function (Invoice $invoice) {
+            if (blank($invoice->invoice_number)) {
+                $invoice->invoice_number = static::nextNumber($invoice->billing_period);
+            }
+        });
     }
 
     public function recalculateSubtotal(): void
@@ -116,5 +122,21 @@ class Invoice extends Model
         if ($this->status !== $new) {
             $this->forceFill(['status' => $new])->saveQuietly();
         }
+    }
+
+    public static function nextNumber(?\Carbon\CarbonInterface $period = null): string
+    {
+        $period ??= now();
+        $prefix = 'HD-' . $period->format('Ym') . '-';
+
+        $max = static::withTrashed()
+            ->where('invoice_number', 'like', $prefix . '%')
+            ->pluck('invoice_number')
+            ->map(fn($number) => substr($number, strlen($prefix)))
+            ->filter(fn($suffix) => ctype_digit($suffix))
+            ->map(fn($suffix) => (int) $suffix)
+            ->max() ?? 0;
+
+        return $prefix . str_pad((string) ($max + 1), 4, '0', STR_PAD_LEFT);
     }
 }

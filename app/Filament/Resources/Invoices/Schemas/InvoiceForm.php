@@ -11,6 +11,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Model;
 
 class InvoiceForm
 {
@@ -30,8 +31,16 @@ class InvoiceForm
 
                 Select::make('status')
                     ->label('Trạng thái')
-                    ->options(InvoiceStatus::class)
-                    ->default(InvoiceStatus::Draft)
+                    ->options(function (?Model $record) {
+                        $auto = [InvoiceStatus::Partial, InvoiceStatus::Paid, InvoiceStatus::Overdue];
+
+                        return collect(InvoiceStatus::cases())
+                            ->reject(fn(InvoiceStatus $status) => in_array($status, $auto, true) && $record?->status !== $status)
+                            ->mapWithKeys(fn(InvoiceStatus $status) => [$status->value => $status->getLabel()]);
+                    })
+                    ->default(InvoiceStatus::Draft->value)
+                    ->disabled(fn(?Model $record) => in_array($record?->status, [InvoiceStatus::Partial, InvoiceStatus::Paid], true))
+                    ->helperText('Trả một phần, Đã thanh toán và Quá hạn do hệ thống tự cập nhật theo thanh toán và hạn thanh toán.')
                     ->required(),
 
                 Select::make('contract_id')

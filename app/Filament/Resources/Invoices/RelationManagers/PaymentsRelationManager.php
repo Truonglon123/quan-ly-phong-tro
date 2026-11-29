@@ -19,6 +19,9 @@ use App\Enums\PaymentMethod;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use App\Models\Payment;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
 
 class PaymentsRelationManager extends RelationManager
 {
@@ -37,7 +40,26 @@ class PaymentsRelationManager extends RelationManager
                     ->required()
                     ->numeric()
                     ->minValue(1)
-                    ->suffix('₫'),
+                    ->suffix('₫')
+                    ->default(fn(RelationManager $livewire) => $livewire->getOwnerRecord()->remainingAmount())
+                    ->helperText(fn(RelationManager $livewire) => 'Còn nợ: ' . number_format($livewire->getOwnerRecord()->remainingAmount(), 0, ',', '.') . ' ₫')
+                    ->rules([
+                        fn(RelationManager $livewire, ?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($livewire, $record) {
+                            if (! is_numeric($value)) {
+                                return;
+                            }
+
+                            $message = Payment::problem(
+                                $livewire->getOwnerRecord()->id,
+                                (float) $value,
+                                $record?->id,
+                            );
+
+                            if ($message) {
+                                $fail($message);
+                            }
+                        },
+                    ]),
 
                 Select::make('payment_method')
                     ->label('Phương thức')

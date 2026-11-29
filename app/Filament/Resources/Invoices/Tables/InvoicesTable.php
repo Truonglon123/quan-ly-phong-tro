@@ -39,6 +39,11 @@ class InvoicesTable
                     ->money('VND')
                     ->sortable(),
 
+                TextColumn::make('remaining')
+                    ->label('Còn nợ')
+                    ->state(fn($record) => $record->remainingAmount())
+                    ->money('VND'),
+
                 TextColumn::make('due_date')
                     ->label('Hạn thanh toán')
                     ->date('d/m/Y')

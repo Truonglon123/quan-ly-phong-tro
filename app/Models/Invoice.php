@@ -70,11 +70,51 @@ class Invoice extends Model
                 (float) $invoice->subtotal - (float) $invoice->discount
             );
         });
+
+        static::saved(function (Invoice $invoice) {
+            if ($invoice->wasChanged(['total_amount', 'status', 'due_date'])) {
+                $invoice->syncPaymentStatus();
+            }
+        });
     }
 
     public function recalculateSubtotal(): void
     {
         $this->subtotal = $this->invoiceItems()->sum('amount');
         $this->save();
+    }
+
+    public function paidAmount(): float
+    {
+        return (float) $this->payments()->sum('amount');
+    }
+
+    public function remainingAmount(): float
+    {
+        return max(0, round((float) $this->total_amount - $this->paidAmount(), 2));
+    }
+
+    public function syncPaymentStatus(): void
+    {
+        if (in_array($this->status, [InvoiceStatus::Draft, InvoiceStatus::Cancelled], true)) {
+            return;
+        }
+
+        $paid = round($this->paidAmount(), 2);
+        $total = round((float) $this->total_amount, 2);
+
+        if ($total > 0 && $paid >= $total) {
+            $new = InvoiceStatus::Paid;
+        } elseif ($paid > 0) {
+            $new = InvoiceStatus::Partial;
+        } elseif ($this->due_date && $this->due_date->lt(today())) {
+            $new = InvoiceStatus::Overdue;
+        } else {
+            $new = InvoiceStatus::Issued;
+        }
+
+        if ($this->status !== $new) {
+            $this->forceFill(['status' => $new])->saveQuietly();
+        }
     }
 }

@@ -66,12 +66,14 @@ class WaterRateForm
                                 Carbon::parse($value)->toDateString(),
                                 $to ? Carbon::parse($to)->toDateString() : null,
                                 $record?->id,
+                                ! $record,
                             )) {
-                                $fail('Khoảng thời gian này trùng với một mức giá nước cùng cách tính của khu trọ. Hãy đặt ngày kết thúc cho mức giá cũ trước.');
+                                $fail('Khoảng thời gian này trùng với một mức giá nước cùng cách tính của khu trọ. Để áp dụng giá mới từ ngày này trở đi, hãy để trống ngày kết thúc.');
                             }
                         },
                     ])
                     ->native(false)
+                    ->helperText('Khi tạo mức giá mới mà để trống ngày kết thúc, mức giá cũ đang áp dụng sẽ tự kết thúc vào ngày trước ngày này.')
                     ->displayFormat('d/m/Y')
                     ->default(now()),
 

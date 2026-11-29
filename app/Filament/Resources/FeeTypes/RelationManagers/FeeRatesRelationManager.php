@@ -68,13 +68,15 @@ class FeeRatesRelationManager extends RelationManager
                                 Carbon::parse($value)->toDateString(),
                                 $to ? Carbon::parse($to)->toDateString() : null,
                                 $record?->id,
+                                ! $record,
                             )) {
-                                $fail('Khoảng thời gian này trùng với một mức giá khác của loại phí này tại khu trọ. Hãy đặt ngày kết thúc cho mức giá cũ trước.');
+                                $fail('Khoảng thời gian này trùng với một mức giá khác của loại phí này tại khu trọ. Để áp dụng giá mới từ ngày này trở đi, hãy để trống ngày kết thúc.');
                             }
                         },
                     ])
                     ->native(false)
                     ->displayFormat('d/m/Y')
+                    ->helperText('Khi tạo mức giá mới mà để trống ngày kết thúc, mức giá cũ đang áp dụng sẽ tự kết thúc vào ngày trước ngày này.')
                     ->default(now()),
 
                 DatePicker::make('effective_to')

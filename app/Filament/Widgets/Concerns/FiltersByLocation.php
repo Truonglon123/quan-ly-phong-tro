@@ -46,7 +46,12 @@ trait FiltersByLocation
     {
         return Invoice::query()->when(
             $this->selectedLocationId(),
-            fn(Builder $query, int $id) => $query->whereHas('contract.room', fn($room) => $room->where('location_id', $id))
+            fn(Builder $query, int $id) => $query->whereHas(
+                'contract',
+                fn($contract) => $contract
+                    ->withTrashed()
+                    ->whereHas('room', fn($room) => $room->where('location_id', $id))
+            )
         );
     }
 
@@ -54,7 +59,17 @@ trait FiltersByLocation
     {
         return Payment::query()->when(
             $this->selectedLocationId(),
-            fn(Builder $query, int $id) => $query->whereHas('invoice.contract.room', fn($room) => $room->where('location_id', $id))
+            fn(Builder $query, int $id) => $query->whereHas(
+                'invoice',
+                fn($invoice) => $invoice
+                    ->withTrashed()
+                    ->whereHas(
+                        'contract',
+                        fn($contract) => $contract
+                            ->withTrashed()
+                            ->whereHas('room', fn($room) => $room->where('location_id', $id))
+                    )
+            )
         );
     }
 }

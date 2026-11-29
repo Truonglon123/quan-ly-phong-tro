@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\PreventsDeletion;
 
 class Tenant extends Model
 {
-    use HasFactory;
+    use HasFactory, PreventsDeletion;
 
     protected $fillable = [
         'full_name',
@@ -35,5 +36,18 @@ class Tenant extends Model
     public function contractOccupants(): HasMany
     {
         return $this->hasMany(ContractOccupant::class, 'tenant_id');
+    }
+
+    public function deletionSubject(): string
+    {
+        return "người thuê {$this->full_name}";
+    }
+
+    protected function deletionBlockers(): array
+    {
+        return [
+            'hợp đồng' => $this->contracts()->count(),
+            'hợp đồng trong thùng rác' => $this->contracts()->onlyTrashed()->count(),
+        ];
     }
 }

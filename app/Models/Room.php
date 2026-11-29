@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\PreventsDeletion;
 
 class Room extends Model
 {
-    use HasFactory;
+    use HasFactory, PreventsDeletion;
 
     protected $fillable = [
         'name',
@@ -73,5 +74,18 @@ class Room extends Model
         if ($this->status !== $newStatus) {
             $this->update(['status' => $newStatus]);
         }
+    }
+
+    public function deletionSubject(): string
+    {
+        return "phòng {$this->name}";
+    }
+
+    protected function deletionBlockers(): array
+    {
+        return [
+            'hợp đồng' => $this->contracts()->count(),
+            'hợp đồng trong thùng rác' => $this->contracts()->onlyTrashed()->count(),
+        ];
     }
 }

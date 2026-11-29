@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PreventsDeletion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Location extends Model
 {
-    use HasFactory;
+    use HasFactory, PreventsDeletion;
 
     protected $fillable = [
         'name',
@@ -41,5 +42,20 @@ class Location extends Model
     public function feeRates(): HasMany
     {
         return $this->hasMany(FeeRate::class, 'location_id');
+    }
+
+    public function deletionSubject(): string
+    {
+        return "khu trọ {$this->name}";
+    }
+
+    protected function deletionBlockers(): array
+    {
+        $roomIds = $this->rooms()->select('id');
+
+        return [
+            'hợp đồng thuộc các phòng của khu này' => Contract::query()->whereIn('room_id', $roomIds)->count(),
+            'hợp đồng trong thùng rác thuộc các phòng của khu này' => Contract::onlyTrashed()->whereIn('room_id', $roomIds)->count(),
+        ];
     }
 }

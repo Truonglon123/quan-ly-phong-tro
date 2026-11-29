@@ -60,7 +60,9 @@ class TotalsOverview extends StatsOverviewWidget
         $draftContracts = $this->contractsQuery()->where('status', ContractStatus::Draft)->count();
 
         $tenants = $locationId
-            ? Tenant::whereHas('contracts.room', fn($room) => $room->where('location_id', $locationId))->count()
+            ? Tenant::whereHas('contracts', fn($contract) => $contract
+                ->withTrashed()
+                ->whereHas('room', fn($room) => $room->where('location_id', $locationId)))->count()
             : Tenant::count();
 
         return [

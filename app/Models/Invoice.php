@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 use App\Enums\InvoiceStatus;
+use App\Models\Concerns\PreventsDeletion;
 
 class Invoice extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, PreventsDeletion;
 
     protected $fillable = [
         'invoice_number',
@@ -138,5 +139,17 @@ class Invoice extends Model
             ->max() ?? 0;
 
         return $prefix . str_pad((string) ($max + 1), 4, '0', STR_PAD_LEFT);
+    }
+
+    public function deletionSubject(): string
+    {
+        return "hóa đơn {$this->invoice_number}";
+    }
+
+    protected function deletionBlockers(): array
+    {
+        return [
+            'khoản thanh toán' => $this->payments()->count(),
+        ];
     }
 }

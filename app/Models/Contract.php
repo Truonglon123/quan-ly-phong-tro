@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContractStatus;
 use App\Enums\WaterBillingMethod;
+use App\Models\Concerns\PreventsDeletion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class Contract extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, PreventsDeletion;
 
     protected $fillable = [
         'contract_number',
@@ -101,5 +102,18 @@ class Contract extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class, 'contract_id');
+    }
+
+    public function deletionSubject(): string
+    {
+        return "hợp đồng {$this->contract_number}";
+    }
+
+    protected function deletionBlockers(): array
+    {
+        return [
+            'hóa đơn' => $this->invoices()->count(),
+            'hóa đơn trong thùng rác' => $this->invoices()->onlyTrashed()->count(),
+        ];
     }
 }

@@ -22,6 +22,9 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use App\Models\MeterReading;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
 
 class MeterReadingsRelationManager extends RelationManager
 {
@@ -56,6 +59,28 @@ class MeterReadingsRelationManager extends RelationManager
                 DatePicker::make('reading_date')
                     ->label('Ngày ghi')
                     ->required()
+                    ->rules([
+                        fn(Get $get, RelationManager $livewire, ?Model $record): Closure => function (string $attribute, $value, Closure $fail) use ($get, $livewire, $record) {
+                            $type = $get('meter_type');
+                            $type = $type instanceof MeterType ? $type->value : $type;
+
+                            if (! $value || ! $type) {
+                                return;
+                            }
+
+                            $message = MeterReading::problem(
+                                $livewire->getOwnerRecord()->id,
+                                $type,
+                                \Illuminate\Support\Carbon::parse($value)->toDateString(),
+                                (float) $get('previous_reading'),
+                                $record?->id,
+                            );
+
+                            if ($message) {
+                                $fail($message);
+                            }
+                        },
+                    ])
                     ->native(false)
                     ->displayFormat('d/m/Y')
                     ->default(now()),
@@ -88,6 +113,7 @@ class MeterReadingsRelationManager extends RelationManager
                 TextInput::make('consumption')
                     ->label('Mức tiêu thụ')
                     ->disabled()
+                    ->formatStateUsing(fn($state) => $state === null ? null : (float) $state)
                     ->dehydrated(false),
 
                 Textarea::make('note')
@@ -112,16 +138,15 @@ class MeterReadingsRelationManager extends RelationManager
 
                 TextColumn::make('previous_reading')
                     ->label('Chỉ số cũ')
-                    ->numeric(decimalPlaces: 3),
+                    ->formatStateUsing(fn($state) => static::trimNumber($state)),
 
                 TextColumn::make('current_reading')
                     ->label('Chỉ số mới')
-                    ->numeric(decimalPlaces: 3),
+                    ->formatStateUsing(fn($state) => static::trimNumber($state)),
 
                 TextColumn::make('consumption')
                     ->label('Tiêu thụ')
-                    ->numeric(decimalPlaces: 3)
-                    ->suffix(fn($record) => ' ' . $record->meter_type->unit()),
+                    ->formatStateUsing(fn($state, $record) => static::trimNumber($state) . ' ' . $record->meter_type->unit()),
             ])
             ->defaultSort('reading_date', 'desc')
             ->filters([
@@ -144,5 +169,10 @@ class MeterReadingsRelationManager extends RelationManager
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    protected static function trimNumber(mixed $state): string
+    {
+        return rtrim(rtrim(number_format((float) $state, 3, ',', '.'), '0'), ',');
     }
 }

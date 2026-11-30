@@ -7,6 +7,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
+use App\Models\Room;
+use Filament\Forms\Components\FileUpload;
 
 class RoomForm
 {
@@ -48,6 +50,29 @@ class RoomForm
 
                 Textarea::make('description')
                     ->label('Mô tả')
+                    ->columnSpanFull(),
+
+                FileUpload::make('photos')
+                    ->label('Ảnh phòng (tối đa ' . Room::MAX_PHOTOS . ' ảnh)')
+                    ->image()
+                    ->multiple()
+                    ->maxFiles(Room::MAX_PHOTOS)
+                    ->maxSize(5120)
+                    ->disk(Room::PHOTO_DISK)
+                    ->directory('rooms')
+                    ->visibility('public')
+                    ->reorderable()
+                    ->appendFiles()
+                    ->panelLayout('grid')
+                    ->imageResizeMode('contain')
+                    ->imageResizeTargetWidth('1600')
+                    ->imageResizeTargetHeight('1600')
+                    ->openable()
+                    ->downloadable()
+                    ->helperText('Kéo thả để đổi thứ tự. Ảnh đầu tiên là ảnh đại diện hiển thị trong danh sách.')
+                    ->validationMessages([
+                        'max' => 'Chỉ được tải tối đa ' . Room::MAX_PHOTOS . ' ảnh.',
+                    ])
                     ->columnSpanFull(),
             ]);
     }

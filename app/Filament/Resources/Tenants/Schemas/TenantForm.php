@@ -6,6 +6,8 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
+use App\Models\Tenant;
+use Filament\Forms\Components\FileUpload;
 
 class TenantForm
 {
@@ -53,6 +55,29 @@ class TenantForm
                     ->label('Địa chỉ thường trú')
                     ->required()
                     ->maxLength(255)
+                    ->columnSpanFull(),
+
+                FileUpload::make('photos')
+                    ->label('Ảnh người thuê (tối đa ' . Tenant::MAX_PHOTOS . ' ảnh)')
+                    ->image()
+                    ->multiple()
+                    ->maxFiles(Tenant::MAX_PHOTOS)
+                    ->maxSize(5120)
+                    ->disk(Tenant::PHOTO_DISK)
+                    ->directory('tenants')
+                    ->visibility('private')
+                    ->reorderable()
+                    ->appendFiles()
+                    ->panelLayout('grid')
+                    ->imageResizeMode('contain')
+                    ->imageResizeTargetWidth('1600')
+                    ->imageResizeTargetHeight('1600')
+                    ->openable()
+                    ->downloadable()
+                    ->helperText('Ví dụ: mặt trước CCCD, mặt sau CCCD, ảnh chân dung. Ảnh được lưu riêng tư, chỉ người đăng nhập mới xem được.')
+                    ->validationMessages([
+                        'max' => 'Chỉ được tải tối đa ' . Tenant::MAX_PHOTOS . ' ảnh.',
+                    ])
                     ->columnSpanFull(),
 
                 Textarea::make('note')

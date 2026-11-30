@@ -6,10 +6,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Concerns\PreventsDeletion;
+use App\Models\Concerns\HasPhotos;
 
 class Tenant extends Model
 {
-    use HasFactory, PreventsDeletion;
+    use HasFactory, PreventsDeletion, HasPhotos;
+
+    public const MAX_PHOTOS = 3;
+
+    public const PHOTO_DISK = 'local';
 
     protected $fillable = [
         'full_name',
@@ -19,12 +24,14 @@ class Tenant extends Model
         'date_of_birth',
         'address',
         'note',
+        'photos',
     ];
 
     protected function casts(): array
     {
         return [
             'date_of_birth' => 'date',
+            'photos' => 'array',
         ];
     }
 

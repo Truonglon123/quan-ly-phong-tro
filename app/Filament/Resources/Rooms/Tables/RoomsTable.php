@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Rooms\Tables;
 
 use App\Enums\RoomStatus;
+use App\Models\Room;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -16,6 +18,14 @@ class RoomsTable
     {
         return $table
             ->columns([
+                ImageColumn::make('photos')
+                    ->label('Ảnh')
+                    ->disk(Room::PHOTO_DISK)
+                    ->height(48)
+                    ->stacked()
+                    ->limit(3)
+                    ->limitedRemainingText(),
+
                 TextColumn::make('location.name')
                     ->label('Khu trọ')
                     ->searchable()

@@ -9,10 +9,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Concerns\PreventsDeletion;
+use App\Models\Concerns\HasPhotos;
 
 class Room extends Model
 {
-    use HasFactory, PreventsDeletion;
+    use HasFactory, PreventsDeletion, HasPhotos;
+
+    public const MAX_PHOTOS = 6;
+
+    public const PHOTO_DISK = 'public';
 
     protected $fillable = [
         'name',
@@ -21,6 +26,7 @@ class Room extends Model
         'status',
         'description',
         'location_id',
+        'photos',
     ];
 
     protected function casts(): array
@@ -30,6 +36,7 @@ class Room extends Model
             'max_occupants' => 'integer',
             'location_id' => 'integer',
             'status' => RoomStatus::class,
+            'photos' => 'array',
         ];
     }
 

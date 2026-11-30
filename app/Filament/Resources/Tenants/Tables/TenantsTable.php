@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Tenants\Tables;
 
+use App\Models\Tenant;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -14,6 +16,15 @@ class TenantsTable
     {
         return $table
             ->columns([
+                ImageColumn::make('photos')
+                    ->label('Ảnh')
+                    ->disk(Tenant::PHOTO_DISK)
+                    ->visibility('private')
+                    ->height(48)
+                    ->stacked()
+                    ->limit(3)
+                    ->limitedRemainingText(),
+
                 TextColumn::make('full_name')
                     ->label('Họ và tên')
                     ->searchable()

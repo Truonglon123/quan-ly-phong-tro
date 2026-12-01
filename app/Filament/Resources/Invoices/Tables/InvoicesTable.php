@@ -62,6 +62,11 @@ class InvoicesTable
                 SelectFilter::make('status')
                     ->label('Trạng thái')
                     ->options(InvoiceStatus::class),
+                SelectFilter::make('room')
+                    ->label('Phòng')
+                    ->relationship('contract.room', 'name')
+                    ->searchable()
+                    ->preload(),
             ])
             ->recordActions([
                 Action::make('viewPdf')

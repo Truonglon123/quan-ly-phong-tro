@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\Pages;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
@@ -16,6 +17,16 @@ class EditInvoice extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('viewPdf')
+                ->label('Xem PDF')
+                ->icon('heroicon-o-eye')
+                ->color('gray')
+                ->url(fn() => route('invoices.pdf', $this->record), shouldOpenInNewTab: true),
+
+            Action::make('downloadPdf')
+                ->label('Tải PDF')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->url(fn() => route('invoices.pdf', ['invoice' => $this->record, 'download' => 1]), shouldOpenInNewTab: true),
             DeleteAction::make(),
             ForceDeleteAction::make(),
             RestoreAction::make(),

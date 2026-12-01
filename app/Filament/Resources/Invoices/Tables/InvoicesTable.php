@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Invoices\Tables;
 
 use App\Enums\InvoiceStatus;
+use App\Models\Invoice;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -62,6 +64,16 @@ class InvoicesTable
                     ->options(InvoiceStatus::class),
             ])
             ->recordActions([
+                Action::make('viewPdf')
+                    ->label('Xem PDF')
+                    ->icon('heroicon-o-eye')
+                    ->color('gray')
+                    ->url(fn(Invoice $record) => route('invoices.pdf', $record), shouldOpenInNewTab: true),
+
+                Action::make('downloadPdf')
+                    ->label('Tải PDF')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->url(fn(Invoice $record) => route('invoices.pdf', ['invoice' => $record, 'download' => 1]), shouldOpenInNewTab: true),
                 EditAction::make(),
             ])
             ->toolbarActions([

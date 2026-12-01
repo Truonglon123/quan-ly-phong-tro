@@ -17,6 +17,11 @@ class Location extends Model
         'address',
         'description',
         'user_id',
+        'bank_bin',
+        'bank_account_number',
+        'bank_account_name',
+        'contact_phone',
+        'invoice_note',
     ];
 
     public function user(): BelongsTo

@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Contracts\Tables;
 
 use App\Enums\ContractStatus;
+use App\Models\Contract;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -71,6 +73,16 @@ class ContractsTable
                     ->options(ContractStatus::class),
             ])
             ->recordActions([
+                Action::make('viewPdf')
+                    ->label('Xem PDF')
+                    ->icon('heroicon-o-eye')
+                    ->color('gray')
+                    ->url(fn(Contract $record) => route('contracts.pdf', $record), shouldOpenInNewTab: true),
+
+                Action::make('downloadPdf')
+                    ->label('Tải PDF')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->url(fn(Contract $record) => route('contracts.pdf', ['contract' => $record, 'download' => 1]), shouldOpenInNewTab: true),
                 EditAction::make(),
             ])
             ->toolbarActions([
